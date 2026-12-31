@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#dceee2">
+<title>FamilyGiftList Creator</title>
+<style>
+:root{--ink:#513947;--pink:#f4bdcc;--sage:#dceee2;--cream:#fffaf5;--muted:#806d78}
+*{box-sizing:border-box}
+body{margin:0;background:var(--cream);color:var(--ink);font-family:"Trebuchet MS",Arial,sans-serif}
+header{background:var(--sage);padding:26px 6%;text-align:center;position:relative}
+header h1{font:normal 34px Georgia;margin:0}
+header p{color:var(--muted);margin:9px 0 0}
+.management{position:absolute;right:18px;top:16px;border:1px solid #b8d1c0;background:#ffffffbd;color:var(--ink);border-radius:20px;padding:7px 12px;font-size:12px;cursor:pointer}
+.wrap{max-width:850px;margin:25px auto;padding:0 16px}
+.panel{background:white;border:1px solid #eee1e6;border-radius:18px;padding:22px;margin:18px 0}
+.panel h2{font:normal 27px Georgia;margin:0 0 14px}
+label{display:block;font-weight:bold;font-size:14px;margin:13px 0 6px}
+input{width:100%;padding:12px;border:1px solid #e7d5dd;border-radius:10px;font:inherit;color:var(--ink);background:white}
+.child{display:grid;grid-template-columns:1fr 110px auto;gap:9px;margin:10px 0;align-items:center}
+.btn{border:0;border-radius:24px;padding:12px 18px;background:var(--pink);color:var(--ink);font-weight:bold;cursor:pointer}
+.btn.secondary{background:var(--sage)}
+.btn.remove{background:#f5e6e9;padding:10px 13px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.preview{background:linear-gradient(140deg,#fce8ee,#fffaf5 60%,#e8f4e9);padding:22px;border-radius:14px;text-align:center}
+.preview h2{font:normal 30px Georgia}
+.pill{display:inline-block;background:white;padding:12px 16px;border-radius:12px;margin:5px}
+.note{background:#fff5db;padding:13px;border-radius:10px;line-height:1.5;font-size:14px}
+.small{font-size:13px;color:var(--muted);line-height:1.5}
+#status{font-weight:bold;line-height:1.5;overflow-wrap:anywhere}
+.hidden{display:none!important}
+.modal{position:fixed;inset:0;background:#2b1d2780;display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+.modal.open{display:flex}
+.modal-card{background:var(--cream);border-radius:18px;padding:22px;width:min(900px,100%);max-height:90vh;overflow:auto;box-shadow:0 15px 55px #33203355}
+.modal-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.modal-head h2{font:normal 27px Georgia;margin:0}
+.close{border:0;background:#f5e6e9;border-radius:50%;width:36px;height:36px;font-size:20px;cursor:pointer}
+.admin-table{width:100%;border-collapse:collapse;margin-top:15px;font-size:14px}
+.admin-table th,.admin-table td{text-align:left;padding:10px;border-bottom:1px solid #eadde2;vertical-align:top}
+.admin-table th{background:#f7edf0}
+.status{padding:11px 14px;border-radius:10px;background:#edf5ef;margin:12px 0;line-height:1.5}
+.error{background:#fff0ef;color:#873d38}
+.submission{background:white;border:1px solid #eee1e6;border-radius:12px;padding:14px;margin:12px 0}
+.submission h3{margin:0 0 7px;font:normal 21px Georgia}
+.submission p{margin:5px 0;font-size:14px;overflow-wrap:anywhere}
+@media(max-width:560px){.child{grid-template-columns:1fr 75px auto}.panel{padding:16px}header{padding:55px 16px 22px}.management{top:10px;right:10px}.admin-table{font-size:12px}.admin-table th,.admin-table td{padding:7px}}
+</style>
+</head>
+<body>
+<header>
+  <button class="management" id="managementButton" type="button">Management</button>
+  <h1>♡ FamilyGiftList Creator</h1>
+  <p>Register your family for a personalised gift list</p>
+</header>
+
+<main class="wrap">
+  <section class="panel">
+    <h2>🏡 1. Your family</h2>
+    <label for="family">Family surname or display name</label>
+    <input id="family" maxlength="50" placeholder="e.g. Kelly" autocomplete="organization">
+    <label for="keyword">Preferred family website keyword</label>
+    <input id="keyword" maxlength="40" placeholder="e.g. kellyfamily">
+    <p class="small">This helps us identify your family's preferred website name. It does not automatically reserve a web address.</p>
+  </section>
+
+  <section class="panel">
+    <h2>👧 2. Add your children</h2>
+    <div id="children"></div>
+    <div class="row">
+      <button class="btn secondary" id="add" type="button">＋ Add a child</button>
+      <span class="small">Add between 1 and 10 children, with an emoji for each.</span>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>🔐 3. Family administration password</h2>
+    <label for="password">Choose a private password</label>
+    <input id="password" type="password" autocomplete="new-password" minlength="12" maxlength="200" placeholder="At least 12 characters">
+    <p class="small">Your password is sent securely to the live server and encrypted before it is saved. It is not shown publicly.</p>
+  </section>
+
+  <section class="panel">
+    <h2>👀 4. Preview</h2>
+    <div class="preview">
+      <h2 id="previewTitle">Our Family Gift List ♡</h2>
+      <div id="previewChildren"></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>📨 5. Submit your family details</h2>
+    <div class="note"><b>What happens next?</b><br>Your details are saved to our central live database. The management team can review the latest registrations. This form no longer creates or downloads website code.</div>
+    <p class="small">Please check the spelling of your family name, keyword and children's names before submitting.</p>
+    <button class="btn" id="submit" type="button">♡ Submit family registration</button>
+    <p id="status" role="status" aria-live="polite"></p>
+  </section>
+</main>
+
+<div class="modal" id="managementModal" role="dialog" aria-modal="true" aria-labelledby="managementTitle">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2 id="managementTitle">Creator Management</h2>
+      <button class="close" id="closeManagement" aria-label="Close" type="button">×</button>
+    </div>
+    <div id="adminLogin">
+      <p class="small">Private area for viewing family registrations.</p>
+      <label for="adminPassword">Management password</label>
+      <input id="adminPassword" type="password" autocomplete="current-password" placeholder="Enter management password">
+      <div class="row" style="margin-top:12px">
+        <button class="btn" id="adminLoginButton" type="button">Unlock management</button>
+      </div>
+      <p id="adminLoginStatus" class="small" role="status"></p>
+    </div>
+    <div id="adminDashboard" class="hidden">
+      <div class="row">
+        <button class="btn secondary" id="refreshSubmissions" type="button">↻ Refresh latest submissions</button>
+        <button class="btn" id="adminLogout" type="button">Lock management</button>
+      </div>
+      <p id="adminStatus" class="small" role="status"></p>
+      <div id="submissions"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = "/.netlify/functions/creator";
+const $ = id => document.getElementById(id);
+let kids = [{name:"",emoji:"🎁"},{name:"",emoji:"🌸"},{name:"",emoji:"🚀"}];
+let adminToken = "";
+
+function renderKids(){
+  const root = $("children");
+  root.replaceChildren();
+  kids.forEach((kid,i)=>{
+    const row=document.createElement("div");
+    row.className="child";
+    const name=document.createElement("input");
+    name.placeholder="Child "+(i+1)+" name";
+    name.maxLength=40;
+    name.value=kid.name;
+    name.setAttribute("aria-label","Child "+(i+1)+" name");
+    name.oninput=()=>{kid.name=name.value;preview()};
+    const emoji=document.createElement("input");
+    emoji.value=kid.emoji;
+    emoji.maxLength=8;
+    emoji.setAttribute("aria-label","Emoji for child "+(i+1));
+    emoji.oninput=()=>{kid.emoji=emoji.value;preview()};
+    const del=document.createElement("button");
+    del.className="btn remove";
+    del.textContent="✕";
+    del.title="Remove child";
+    del.type="button";
+    del.disabled=kids.length===1;
+    del.onclick=()=>{kids.splice(i,1);renderKids()};
+    row.append(name,emoji,del);
+    root.append(row);
+  });
+  preview();
+}
+
+function preview(){
+  const family=$("family").value.trim()||"Our";
+  $("previewTitle").textContent=family+" Family Gift List ♡";
+  const box=$("previewChildren");
+  box.replaceChildren();
+  kids.forEach(k=>{
+    if(!k.name.trim())return;
+    const p=document.createElement("span");
+    p.className="pill";
+    p.textContent=(k.emoji||"🎁")+" "+k.name;
+    box.append(p);
+  });
+}
+
+$("family").addEventListener("input",preview);
+$("add").addEventListener("click",()=>{
+  if(kids.length>=10){alert("You can add up to 10 children.");return;}
+  kids.push({name:"",emoji:"🎁"});
+  renderKids();
+});
+
+function safeSlug(v){
+  return v.toLowerCase().trim().replace(/[^a-z0-9-]+/g,"-")
+    .replace(/^-+|-+$/g,"").replace(/--+/g,"-").slice(0,45);
+}
+
+$("submit").addEventListener("click",async()=>{
+  const family=$("family").value.trim();
+  const keyword=safeSlug($("keyword").value);
+  const password=$("password").value;
+  const children=kids.map(k=>({name:k.name.trim(),emoji:k.emoji.trim()||"🎁"})).filter(k=>k.name);
+  if(!family){$("status").textContent="Please enter your family surname or display name.";return;}
+  if(!/^[a-z0-9-]{3,45}$/.test(keyword)){ $("status").textContent="Please enter a keyword with 3–45 letters, numbers or hyphens.";return;}
+  if(children.length<1){$("status").textContent="Please add at least one child.";return;}
+  if(children.length>10){$("status").textContent="You can add up to 10 children.";return;}
+  if(new Set(children.map(c=>c.name.toLowerCase())).size!==children.length){$("status").textContent="Each child needs a different name.";return;}
+  if(password.length<12){$("status").textContent="Please choose a password of at least 12 characters.";return;}
+
+  const button=$("submit");
+  button.disabled=true;
+  $("status").textContent="Saving your registration securely…";
+  try{
+    const res=await fetch(API,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({
+      action:"submit",family,keyword,children,password
+    })});
+    const data=await res.json().catch(()=>({}));
+    if(!res.ok)throw new Error(data.error||"The registration could not be saved.");
+    $("status").textContent="✓ Your family registration has been saved successfully. Thank you!";
+    $("password").value="";
+    button.textContent="✓ Registration submitted";
+  }catch(err){
+    $("status").textContent="Sorry, we couldn't save your details: "+err.message;
+  }finally{button.disabled=false;}
+});
+
+function openManagement(){
+  $("managementModal").classList.add("open");
+  $("adminPassword").focus();
+}
+function closeManagement(){
+  $("managementModal").classList.remove("open");
+}
+$("managementButton").addEventListener("click",openManagement);
+$("closeManagement").addEventListener("click",closeManagement);
+$("managementModal").addEventListener("click",e=>{if(e.target===$("managementModal"))closeManagement()});
+
+$("adminLoginButton").addEventListener("click",async()=>{
+  const password=$("adminPassword").value;
+  if(!password){$("adminLoginStatus").textContent="Enter the management password.";return;}
+  $("adminLoginButton").disabled=true;
+  $("adminLoginStatus").textContent="Checking…";
+  try{
+    const res=await fetch(API,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({action:"login",password})});
+    const data=await res.json().catch(()=>({}));
+    if(!res.ok)throw new Error(data.error||"Could not sign in.");
+    adminToken=data.token;
+    $("adminPassword").value="";
+    $("adminLogin").classList.add("hidden");
+    $("adminDashboard").classList.remove("hidden");
+    await loadSubmissions();
+  }catch(err){$("adminLoginStatus").textContent=err.message;}
+  finally{$("adminLoginButton").disabled=false;}
+});
+
+function addText(parent,tag,text,className){
+  const el=document.createElement(tag);
+  if(className)el.className=className;
+  el.textContent=text;
+  parent.append(el);
+  return el;
+}
+async function loadSubmissions(){
+  $("adminStatus").textContent="Loading latest registrations…";
+  $("submissions").replaceChildren();
+  try{
+    const res=await fetch(API,{headers:{authorization:"Bearer "+adminToken}});
+    const data=await res.json().catch(()=>({}));
+    if(!res.ok)throw new Error(data.error||"Could not load submissions.");
+    $("adminStatus").textContent=data.submissions.length+" registration(s) saved. Newest first.";
+    if(!data.submissions.length){addText($("submissions"),"p","No family registrations yet.","small");return;}
+    data.submissions.forEach(s=>{
+      const card=document.createElement("article");
+      card.className="submission";
+      addText(card,"h3",s.family+" Family");
+      addText(card,"p","Keyword: "+s.keyword);
+      addText(card,"p","Children: "+s.children.map(c=>c.emoji+" "+c.name).join(", "));
+      addText(card,"p","Family admin password: "+s.password);
+      addText(card,"p","Submitted: "+new Date(s.createdAt).toLocaleString());
+      addText(card,"p","Reference: "+s.id,"small");
+      $("submissions").append(card);
+    });
+  }catch(err){
+    $("adminStatus").textContent=err.message;
+    if(/sign in|session|token/i.test(err.message))adminLogout();
+  }
+}
+$("refreshSubmissions").addEventListener("click",loadSubmissions);
+function adminLogout(){
+  adminToken="";
+  $("adminDashboard").classList.add("hidden");
+  $("adminLogin").classList.remove("hidden");
+  $("adminPassword").value="";
+  $("adminLoginStatus").textContent="";
+  $("submissions").replaceChildren();
+  $("adminStatus").textContent="";
+}
+$("adminLogout").addEventListener("click",adminLogout);
+renderKids();
+</script>
+</body>
+</html>
